@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CICO</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; max-width: 480px; margin: 0 auto; padding: 20px; background: #f5f5f5; }
+  h1 { font-size: 1.4em; margin-bottom: 16px; }
+  #input-row { display: flex; gap: 8px; margin-bottom: 20px; }
+  #food-input { flex: 1; padding: 10px; font-size: 1em; border: 1px solid #ccc; border-radius: 6px; }
+  #add-btn { padding: 10px 18px; font-size: 1em; border: none; border-radius: 6px; background: #2563eb; color: #fff; cursor: pointer; }
+  #total { font-size: 1.2em; font-weight: bold; margin-bottom: 12px; }
+  #log { list-style: none; margin-bottom: 24px; }
+  #log li { padding: 10px 14px; margin-bottom: 6px; background: #fff; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+  #log li:hover { background: #fee2e2; }
+  #log li .cals { color: #888; font-size: 0.9em; }
+  hr { border: none; border-top: 1px solid #ddd; margin-bottom: 12px; }
+  #history-label { font-size: 0.95em; color: #666; margin-bottom: 8px; }
+  #history { list-style: none; }
+  #history li { padding: 10px 14px; margin-bottom: 6px; background: #e8f0fe; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+  #history li:hover { background: #c6dbf7; }
+  #history li .cals { color: #888; font-size: 0.9em; }
+  #history li .del { margin-left: 8px; color: #999; font-size: 0.85em; padding: 2px 6px; border-radius: 4px; }
+  #history li .del:hover { background: #fee2e2; color: #c00; }
+</style>
+</head>
+<body>
+<h1>Calorie Tracker</h1>
+<div id="input-row">
+  <input id="food-input" type="text" placeholder="e.g. apple 90" autofocus>
+  <button id="add-btn">Add</button>
+</div>
+<div id="total">Total: 0 cal</div>
+<ul id="log"></ul>
+<hr>
+<div id="history-label">History (click to add)</div>
+<ul id="history"></ul>
+
+<script>
+const input = document.getElementById('food-input');
+const log = document.getElementById('log');
+const history = document.getElementById('history');
+const totalEl = document.getElementById('total');
+let total = 0;
+const historySet = new Set();
+
+function parseCals(str) {
+  const parts = str.trim().split(/\s+/);
+  const last = parseFloat(parts[parts.length - 1]);
+  return isNaN(last) ? 0 : last;
+}
+
+function addToLog(text) {
+  const cals = parseCals(text);
+  total += cals;
+  totalEl.textContent = 'Total: ' + total + ' cal';
+
+  const li = document.createElement('li');
+  const nameSpan = document.createElement('span');
+  nameSpan.textContent = text;
+  const calSpan = document.createElement('span');
+  calSpan.className = 'cals';
+  calSpan.textContent = cals + ' cal';
+  li.appendChild(nameSpan);
+  li.appendChild(calSpan);
+
+  li.addEventListener('click', () => {
+    total -= cals;
+    totalEl.textContent = 'Total: ' + total + ' cal';
+    li.remove();
+    saveLog();
+  });
+
+  log.appendChild(li);
+}
+
+function addToHistory(text) {
+  if (historySet.has(text)) return;
+  historySet.add(text);
+
+  const cals = parseCals(text);
+  const li = document.createElement('li');
+  const nameSpan = document.createElement('span');
+  nameSpan.textContent = text;
+  const calSpan = document.createElement('span');
+  calSpan.className = 'cals';
+  calSpan.textContent = cals + ' cal';
+  li.appendChild(nameSpan);
+  li.appendChild(calSpan);
+
+  const del = document.createElement('span');
+  del.className = 'del';
+  del.textContent = '×';
+  del.addEventListener('click', e => {
+    e.stopPropagation();
+    historySet.delete(text);
+    li.remove();
+    saveHistory();
+  });
+
+  li.appendChild(del);
+  li.addEventListener('click', () => { addToLog(text); saveLog(); });
+
+  history.appendChild(li);
+}
+
+function addItem() {
+  const text = input.value.trim();
+  if (!text) return;
+  addToLog(text);
+  addToHistory(text);
+  saveLog();
+  saveHistory();
+  input.value = '';
+  input.focus();
+}
+
+function saveLog() {
+  const items = [...log.querySelectorAll('li span:first-child')].map(s => s.textContent);
+  localStorage.setItem('cico-log', JSON.stringify(items));
+}
+
+function saveHistory() {
+  localStorage.setItem('cico-history', JSON.stringify([...historySet]));
+}
+
+function load() {
+  const h = JSON.parse(localStorage.getItem('cico-history') || '[]');
+  h.forEach(text => addToHistory(text));
+  const l = JSON.parse(localStorage.getItem('cico-log') || '[]');
+  l.forEach(text => addToLog(text));
+}
+
+load();
+
+document.getElementById('add-btn').addEventListener('click', addItem);
+input.addEventListener('keydown', e => { if (e.key === 'Enter') addItem(); });
+</script>
+</body>
+</html>
