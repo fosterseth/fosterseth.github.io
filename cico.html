@@ -103,7 +103,7 @@ function addToHistory(text) {
   li.appendChild(del);
   li.addEventListener('click', () => { addToLog(text); saveLog(); });
 
-  history.appendChild(li);
+  history.prepend(li);
 }
 
 function addItem() {
