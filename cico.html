@@ -21,8 +21,10 @@
   #history { list-style: none; }
   #history li { padding: 10px 14px; margin-bottom: 6px; background: #e8f0fe; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
   #history li:hover { background: #c6dbf7; }
+  #history li .right { display: flex; align-items: center; gap: 6px; }
   #history li .cals { color: #888; font-size: 0.9em; }
-  #history li .del { margin-left: 8px; color: #999; font-size: 0.85em; padding: 2px 6px; border-radius: 4px; }
+  #history li .count { color: #aaa; font-size: 0.8em; }
+  #history li .del { color: #999; font-size: 0.85em; padding: 2px 6px; border-radius: 4px; }
   #history li .del:hover { background: #fee2e2; color: #c00; }
 </style>
 </head>
@@ -44,7 +46,7 @@ const log = document.getElementById('log');
 const history = document.getElementById('history');
 const totalEl = document.getElementById('total');
 let total = 0;
-const historySet = new Set();
+const historyCounts = new Map();
 
 function parseCals(str) {
   const parts = str.trim().split(/\s+/);
@@ -76,43 +78,64 @@ function addToLog(text) {
   log.appendChild(li);
 }
 
-function addToHistory(text) {
-  if (historySet.has(text)) return;
-  historySet.add(text);
+function renderHistory() {
+  history.innerHTML = '';
+  const sorted = [...historyCounts.entries()].sort((a, b) => b[1] - a[1]);
+  for (const [text, count] of sorted) {
+    const cals = parseCals(text);
+    const li = document.createElement('li');
 
-  const cals = parseCals(text);
-  const li = document.createElement('li');
-  const nameSpan = document.createElement('span');
-  nameSpan.textContent = text;
-  const calSpan = document.createElement('span');
-  calSpan.className = 'cals';
-  calSpan.textContent = cals + ' cal';
-  li.appendChild(nameSpan);
-  li.appendChild(calSpan);
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = text;
 
-  const del = document.createElement('span');
-  del.className = 'del';
-  del.textContent = '×';
-  del.addEventListener('click', e => {
-    e.stopPropagation();
-    historySet.delete(text);
-    li.remove();
-    saveHistory();
-  });
+    const right = document.createElement('span');
+    right.className = 'right';
 
-  li.appendChild(del);
-  li.addEventListener('click', () => { addToLog(text); saveLog(); });
+    const countSpan = document.createElement('span');
+    countSpan.className = 'count';
+    countSpan.textContent = '×' + count;
 
-  history.prepend(li);
+    const calSpan = document.createElement('span');
+    calSpan.className = 'cals';
+    calSpan.textContent = cals + ' cal';
+
+    const del = document.createElement('span');
+    del.className = 'del';
+    del.textContent = '×';
+    del.addEventListener('click', e => {
+      e.stopPropagation();
+      historyCounts.delete(text);
+      saveHistory();
+      renderHistory();
+    });
+
+    right.appendChild(countSpan);
+    right.appendChild(calSpan);
+    right.appendChild(del);
+    li.appendChild(nameSpan);
+    li.appendChild(right);
+
+    li.addEventListener('click', () => {
+      addToLog(text);
+      historyCounts.set(text, (historyCounts.get(text) || 0) + 1);
+      countSpan.textContent = '×' + historyCounts.get(text);
+      saveLog();
+      saveHistory();
+    });
+
+    history.appendChild(li);
+  }
 }
 
 function addItem() {
   const text = input.value.trim();
   if (!text) return;
   addToLog(text);
-  addToHistory(text);
+  const isNew = !historyCounts.has(text);
+  historyCounts.set(text, (historyCounts.get(text) || 0) + 1);
   saveLog();
   saveHistory();
+  if (isNew) renderHistory();
   input.value = '';
   input.focus();
 }
@@ -123,12 +146,16 @@ function saveLog() {
 }
 
 function saveHistory() {
-  localStorage.setItem('cico-history', JSON.stringify([...historySet]));
+  localStorage.setItem('cico-history', JSON.stringify([...historyCounts.entries()]));
 }
 
 function load() {
   const h = JSON.parse(localStorage.getItem('cico-history') || '[]');
-  h.forEach(text => addToHistory(text));
+  for (const entry of h) {
+    if (Array.isArray(entry)) historyCounts.set(entry[0], entry[1]);
+    else historyCounts.set(entry, 1);
+  }
+  renderHistory();
   const l = JSON.parse(localStorage.getItem('cico-log') || '[]');
   l.forEach(text => addToLog(text));
 }
