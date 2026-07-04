@@ -6,7 +6,7 @@
 
 ![minima theme preview](/screenshot.png)
 
-## Installation
+## Installation 
 
 Add this line to your Jekyll site's Gemfile:
 
