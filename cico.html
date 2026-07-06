@@ -17,7 +17,11 @@
   #log li:hover { background: #fee2e2; }
   #log li .cals { color: #888; font-size: 0.9em; }
   hr { border: none; border-top: 1px solid #ddd; margin-bottom: 12px; }
-  #history-label { font-size: 0.95em; color: #666; margin-bottom: 8px; }
+  .section-label { font-size: 0.95em; color: #666; margin-bottom: 8px; }
+  #recent { list-style: none; margin-bottom: 16px; }
+  #recent li { padding: 10px 14px; margin-bottom: 6px; background: #e8f0fe; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+  #recent li:hover { background: #c6dbf7; }
+  #recent li .cals { color: #888; font-size: 0.9em; }
   #history { list-style: none; }
   #history li { padding: 10px 14px; margin-bottom: 6px; background: #e8f0fe; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
   #history li:hover { background: #c6dbf7; }
@@ -37,7 +41,9 @@
 <div id="total">Total: 0 cal</div>
 <ul id="log"></ul>
 <hr>
-<div id="history-label">History (click to add)</div>
+<div class="section-label">Recently added</div>
+<ul id="recent"></ul>
+<div class="section-label" style="margin-top:16px">History (click to add)</div>
 <ul id="history"></ul>
 
 <script>
@@ -45,6 +51,7 @@ const input = document.getElementById('food-input');
 const log = document.getElementById('log');
 const history = document.getElementById('history');
 const totalEl = document.getElementById('total');
+const recent = document.getElementById('recent');
 let total = 0;
 const historyCounts = new Map();
 
@@ -76,6 +83,26 @@ function addToLog(text) {
   });
 
   log.appendChild(li);
+}
+
+function setRecent(text) {
+  recent.innerHTML = '';
+  const cals = parseCals(text);
+  const li = document.createElement('li');
+  const nameSpan = document.createElement('span');
+  nameSpan.textContent = text;
+  const calSpan = document.createElement('span');
+  calSpan.className = 'cals';
+  calSpan.textContent = cals + ' cal';
+  li.appendChild(nameSpan);
+  li.appendChild(calSpan);
+  li.addEventListener('click', () => {
+    addToLog(text);
+    historyCounts.set(text, (historyCounts.get(text) || 0) + 1);
+    saveLog();
+    saveHistory();
+  });
+  recent.appendChild(li);
 }
 
 function renderHistory() {
@@ -119,6 +146,7 @@ function renderHistory() {
       addToLog(text);
       historyCounts.set(text, (historyCounts.get(text) || 0) + 1);
       countSpan.textContent = '×' + historyCounts.get(text);
+      setRecent(text);
       saveLog();
       saveHistory();
     });
@@ -133,6 +161,7 @@ function addItem() {
   addToLog(text);
   const isNew = !historyCounts.has(text);
   historyCounts.set(text, (historyCounts.get(text) || 0) + 1);
+  setRecent(text);
   saveLog();
   saveHistory();
   if (isNew) renderHistory();
